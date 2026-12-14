@@ -1,0 +1,31 @@
+{
+  "description": "agent-hook-tracker: record Codex tool calls and real token usage. Replace /absolute/path/to/agent-hook-tracker with the clone path, copy to ~/.codex/hooks.json or .codex/hooks.json, then review and trust the hooks in Codex /hooks.",
+  "hooks": {
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "async": true,
+            "command": "python3 /absolute/path/to/agent-hook-tracker/hook.py",
+            "timeout": 30,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "async": true,
+            "command": "python3 /absolute/path/to/agent-hook-tracker/hook.py",
+            "statusMessage": "Recording usage in agent-hook-tracker",
+            "timeout": 30,
+            "type": "command"
+          }
+        ],
+        "matcher": ".*"
+      }
+    ]
+  }
+}

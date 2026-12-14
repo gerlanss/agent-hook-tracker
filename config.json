@@ -1,0 +1,1 @@
+{"default_model":"gpt-5","log_path":"data/events.jsonl","pricing_usd_per_1m_tokens":{"claude-opus-4":15.0,"claude-sonnet-4":3.0,"deepseek-chat":0.28,"deepseek-reasoner":2.19,"gpt-5":5.0}}

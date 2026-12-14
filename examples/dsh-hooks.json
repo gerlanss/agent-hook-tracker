@@ -1,0 +1,10 @@
+{
+  "hooks": [
+    {
+      "command": "python3 /absolute/path/to/agent-hook-tracker/hook.py",
+      "event": "post-tool",
+      "id": "tracker-post-tool",
+      "timeoutMs": 10000
+    }
+  ]
+}

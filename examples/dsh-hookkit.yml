@@ -1,0 +1,14 @@
+# Snippet for $DSH_HOME/profiles/<profile>/cordis.patch.yml
+# (plugin @creait/dsh-hookkit). Replace /absolute/path/to/agent-hook-tracker
+# with the clone path. Hookkit sends a Claude-style payload, so
+# HOOK_TRACKER_AGENT=harness prevents misattribution.
+- id: hookkit
+  config:
+    hooks:
+      - id: tracker-post-tool
+        on: tools/post-execute
+        do:
+          run: 'HOOK_TRACKER_AGENT=harness python3 /absolute/path/to/agent-hook-tracker/hook.py'
+        inject: { as: none }
+        timeoutMs: 10000
+        failOpen: true
