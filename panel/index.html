@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do Agent Hook Tracker</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/ui.js" defer></script>
+</head>
+<body>
+<main>
+  <header class="top">
+    <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Tracker local</p>
+    <h1>Painel do hook</h1>
+    <p>Acompanhe chamadas, falhas e tempo medido por tarefa. Só metadados locais, sem prompts ou saídas.</p>
+  </header>
+  <section class="card diagnostics" aria-labelledby="diagnostic-title">
+    <div>
+      <p class="eyebrow">Diagnóstico</p>
+      <h2 id="diagnostic-title">Verificando arquivo de eventos…</h2>
+      <p id="diagnostic-detail" aria-live="polite">Um comando executado não prova que o hook registrou um evento.</p>
+    </div>
+  </section>
+  <section class="card operations" aria-labelledby="operations-title">
+    <p class="eyebrow">Operação do projeto</p>
+    <h2 id="operations-title">Chamadas de ferramenta</h2>
+    <p id="operations-detail">Aguardando leitura…</p>
+    <div id="operations-metrics" class="metrics" aria-label="Resumo das operações"></div>
+    <h3>Por tarefa</h3>
+    <p id="tasks-detail">O identificador da tarefa é anônimo. Eventos sem identificação ficam agrupados.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Chamadas por tarefa">
+      <table id="task-table">
+        <thead><tr><th scope="col">Tarefa</th><th scope="col">Ferramentas</th><th scope="col">Chamadas</th><th scope="col">Falhas</th><th scope="col">Sem resultado</th><th scope="col">Tempo medido</th><th scope="col">Última chamada</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3>Por categoria</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Chamadas por categoria">
+      <table id="category-table">
+        <thead><tr><th scope="col">Categoria</th><th scope="col">Chamadas</th><th scope="col">Falhas</th><th scope="col">Sem resultado</th><th scope="col">Tempo medido</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h3>Chamadas recentes</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Chamadas recentes">
+      <table id="recent-table">
+        <thead><tr><th scope="col">Horário</th><th scope="col">Tarefa</th><th scope="col">Categoria</th><th scope="col">Resultado</th><th scope="col">Duração</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+  <footer>O painel só lê metadados. Não executa comandos nem altera o projeto.</footer>
+</main>
+</body>
+</html>

@@ -1,243 +1,77 @@
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20on%20Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/otimitare)
 
-# agent-hook-tracker
+# Agent Hook Tracker
 
-A small, local-first **agent hook tracker** for coding agents. It receives
-hook events, normalizes them into one JSONL log, and produces a text/JSON
-summary or a static HTML report with tool calls, files touched, errors,
-token usage, and estimated cost.
+Observe what Codex did on a task, on your own machine. The default workflow is **per-project and opt-in**. It records categories, reported outcomes and timing when available, without saving prompts, commands, tool inputs or outputs.
 
-The primary targets, in order, are **Codex**, **DeepSeek Harness**, and
-**OpenCode**. Claude-style payloads are also accepted because they are
-similar to Codex payloads and are used by one Harness hook plugin, but
-Claude Code is not a primary target of this project.
+The live panel shows work by task and by tool category. The validation fixture is available only through development tools, not in the panel. This helps answer: *Which tasks ran lots of shell calls? Did a tool report a failure? Where did tool time accumulate?* A completed tool call is not evidence that the task succeeded or that the model's final answer is correct.
 
-Keywords: agent hooks, Codex hooks, coding agents, token usage, tool calls,
-observability, JSONL, local-first, DeepSeek Harness, OpenCode.
+## Install in a project
 
-## Validation status
+Requirements: **Python 3.10+**, Git for cloning, and a trusted local project in Codex with support for [project hooks](https://learn.chatgpt.com/docs/hooks). No pip dependencies. Keep the tracker checkout in a stable path, alongside rather than inside the project where possible.
 
-What has actually been validated:
+From a terminal in the **tracker checkout**:
 
-- **Unit tests:** 13/13 passing with synthetic generic, Codex, Harness, and
-  OpenCode payloads.
-- **Real Codex `PostModelRequest` events:** captured from a real Codex
-  session, including real `token_usage`; the tracker recorded the reported
-  total instead of estimating tokens from text.
-- **One real Codex `PostToolUse` event:** on Windows with **Codex CLI
-  v0.177.4**, Codex executed an authorized call in a disposable folder and
-  the tracker recorded exactly one real `PostToolUse` event. That proof used
-  a test adapter that accepted only the proof command and did not record the
-  command output. It validates that call flow; it is **not** proof of a
-  general installation or of every Codex tool/event.
+```sh
+git clone https://github.com/gerlanss/agent-hook-tracker.git
+cd agent-hook-tracker
 
-What has **not** been validated against a real installation yet:
-
-- DeepSeek Harness integration. The included examples are based on the
-  documented payloads of the community `dsh-plugin-hooks` and
-  `@creait/dsh-hookkit` plugins.
-- OpenCode integration. The included TypeScript plugin follows the
-  documented plugin interface but has not been run against a real OpenCode
-  installation.
-
-## Requirements
-
-- Python 3.10+ (tested with Python 3.12).
-- No external Python dependencies; standard library only.
-
-Clone the repository and replace `/absolute/path/to/agent-hook-tracker` in
-the examples with the clone's absolute path. Use an absolute path in hook
-commands: shell variables such as `$HOME` may not expand when an agent
-spawns the hook.
-
-## How it works
-
-`hook.py` reads one JSON event from stdin, an inline JSON argument, or a
-`.json` file. It detects the source from the payload shape, preserves the
-original fields, adds normalized fields, and appends one JSON line to the
-local log (default: `data/events.jsonl`).
-
-Normalized fields include:
-
-- `source`: `codex`, `harness`, `opencode`, `claude`, or `generic`
-- `source_event`: original event name, when present
-- `event_type`: internal type such as `tool_call`, `model_request`,
-  `session_start`, or `prompt_submit`
-- `agent`, `tool`, and `model`
-- `files`: file paths extracted from tool arguments or an `apply_patch`
-  payload
-- `input_text` and `output_text`, each truncated to 8,000 characters
-- `tokens_estimated`: reported usage when available, otherwise an estimate
-- `error`, `session_id`, `call_id`, and `duration_ms`, when available
-
-Malformed input is recorded as an `invalid_event`, and the hook exits with
-status 0 so tracking does not break the agent. It does not approve, deny, or
-otherwise control tool execution.
-
-### Privacy note
-
-The log preserves original payload fields and can therefore contain
-commands, file paths, prompts, tool output, session identifiers, and other
-local working data. Treat `data/events.jsonl` and generated reports as
-private local files. Do not commit or share them without reviewing and
-sanitizing them first. The included `.gitignore` excludes the default log,
-generated report, and Python caches.
-
-## Quick start
-
-Record a generic event:
-
-```bash
-echo '{"event_type":"tool_call","agent":"codex","tool":"edit","model":"gpt-5","files":["src/app.py"],"input_text":"edit app.py","output_text":"ok"}' \
-  | python3 hook.py
+# Set the absolute path to the project you want to monitor.
+python project_install.py install --project "/path/to/your/project" --dry-run
+python project_install.py install --project "/path/to/your/project"
 ```
 
-Show the summary:
+On Windows PowerShell, use a normal path, for example:
 
-```bash
-python3 tracker.py summary
-python3 tracker.py summary --json
+```powershell
+python .\project_install.py install --project 'C:\Projetos\meu-projeto' --dry-run
+python .\project_install.py install --project 'C:\Projetos\meu-projeto'
 ```
 
-Generate a static HTML report:
+Use `python3` instead of `python` if that is your interpreter. The installer adds only the tracker handlers in the selected project's `.codex/hooks.json`. Existing unrelated entries are preserved. It does not change a global config, install a background service, enable recording, or trust a hook for you; the command paths are machine-specific. Do not commit them or `.hook-tracker/` to a project repository. Add a local ignore if needed.
 
-```bash
-python3 tracker.py report --out report.html
+1. In Codex, open the target project locally and start a fresh conversation. Review its tracker hooks in **Settings → Hooks** (desktop) or **`/hooks`** (CLI). Approve only this project's three tracker handlers. If your build does not load them, use the [official trust and scope guide](https://learn.chatgpt.com/docs/hooks#review-and-trust-hooks) rather than changing global settings.
+2. Open a capture window for work you actually want to measure:
+
+   ```sh
+   python collector.py enable --project "/path/to/your/project" --minutes 60
+   python panel/dashboard.py --project "/path/to/your/project"
+   ```
+
+3. Open **http://127.0.0.1:8765/** on the same machine. Run a small legitimate tool action in Codex and confirm a fresh event in the panel. Then continue normal work. Do not assume that enabling a window granted trust or that a Codex summary is a hook receipt.
+
+## What the panel means
+
+- **Tasks** are opaque IDs grouped by Codex turn within a capture window. No task titles are collected. Tool names are reduced to broad categories (shell, patch, MCP, agent, or other).
+- **Outcome** is based only on explicit status or an exit code carried by the tool event. If the event doesn't say, it is **unknown**. The tracker does not parse stdout to guess.
+- **Time** uses reported duration when available; otherwise the paired pre/post interval when Codex supplies matching IDs. The interval can include waiting and approval. It is not CPU time, and the sum is not wall-clock time if calls overlap. Unpaired events without duration stay unmeasured.
+- The panel only listens on loopback and does not make network requests or start the agent. It reads the current local metadata. The controlled Windows fixture is a development check, not a panel mode and not part of operations metrics.
+
+Pause, inspect or remove:
+
+```sh
+python collector.py status --project "/path/to/your/project" --json
+python collector.py disable --project "/path/to/your/project"
+python collector.py archive --project "/path/to/your/project"
+python project_install.py uninstall --project "/path/to/your/project" --dry-run
+python project_install.py uninstall --project "/path/to/your/project"
 ```
 
-Use a different log file with `HOOK_TRACKER_LOG` or `--log`:
+The window expires automatically. The log is capped at about 2 MB; archive it locally when capture is off to start a clean log. Local archives aren't deleted automatically or removed on uninstall. Stop the panel with Ctrl+C. The skill at `skills/agent-hook-tracker/SKILL.md` explains the verification flow; it is not globally installed or a replacement for human approval.
 
-```bash
-HOOK_TRACKER_LOG=/tmp/agent-events.jsonl python3 hook.py event.json
-python3 tracker.py summary --log /tmp/agent-events.jsonl
+## Compatibility and evidence
+
+The privacy-preserving collector's fixture path recorded **30/30 real PostToolUse events on Codex desktop for Windows** in a disposable project, with no missing or duplicate fixture cases. That validates the fixture path, not every Codex tool. A separate live check of the installer and normal metadata mode recorded three real shell calls across two turns, all with measured pre/post intervals, no duplicate deliveries and no reported outcomes. The two checks are separate; neither proves support for every Codex tool. The current panel's local dashboard and fixture flow do not replace the original text and HTML reporter.
+
+The original `hook.py` / `tracker.py` [legacy workflow](README.legacy.md) is retained for compatibility, but **is not installed by this project installer**. The legacy collector can retain raw payloads, including sensitive content. Its Harness/OpenCode examples are not claimed to have been validated against live installs. The dashboard described above supports the Codex project configuration, not legacy raw data.
+
+**Upgrading from the legacy Codex hook?** A legacy global hook and the new project hooks can run at the same time. The new collector's opt-in and metadata-only rules do not stop the old hook from writing raw content. Before enabling the new collector, open Codex **Settings → Hooks** (desktop) or **`/hooks`** (CLI). Look for a global entry whose command invokes the old `hook.py`, typically defined in `~/.codex/hooks.json` (`%USERPROFILE%\.codex\hooks.json` on a default Windows install). Also check the target project's hook entries if you installed the legacy version there. Disable only the entries invoking the legacy tracker if you no longer want raw capture, then confirm they are off. The new installer does not disable existing hooks or remove old logs.
+
+## Development tests
+
+```sh
+python -m unittest -v test_collector test_project_install
+python -m unittest discover -s tests -v
+cd panel
+python -m unittest -v test_dashboard
 ```
-
-## Codex
-
-Copy `examples/codex-hooks.json` to `~/.codex/hooks.json` for a global hook
-or `.codex/hooks.json` in a trusted project, replace the example path, then
-review and trust the hooks in Codex with `/hooks`.
-
-The example records:
-
-- `PostToolUse` for every tool (`matcher: ".*"`)
-- `PostModelRequest` for real per-attempt `token_usage`
-
-For `apply_patch`, file paths are extracted from `*** Add File:` and
-`*** Update File:` lines in the patch text. A non-zero Bash exit code is not
-provided as a dedicated `PostToolUse` field, so an error is recorded only
-when the tool response carries an error message.
-
-Do not add `PreToolUse` and `PostToolUse` for the same tool unless you want
-two records per call.
-
-## DeepSeek Harness
-
-Harness has no native declarative shell-hook configuration in the setup this
-project targets, so integration requires a hook plugin.
-
-- `examples/dsh-hooks.json` is for the community `dsh-plugin-hooks` plugin.
-  Copy it to `$DSH_HOME/hooks.json` (usually `~/.dsh/hooks.json`) after
-  replacing the example path. Use the post-tool event only; a pre-tool hook
-  would double-count calls.
-- `examples/dsh-hookkit.yml` is a snippet for `@creait/dsh-hookkit`. It sets
-  `HOOK_TRACKER_AGENT=harness` because hookkit sends a Claude-style payload
-  that would otherwise be attributed to `claude`.
-
-Neither Harness route has been validated against a real Harness
-installation yet. Harness tool payloads do not include real token counts in
-the documented formats used here, so tokens are estimated from text.
-
-## OpenCode
-
-OpenCode integration uses a TypeScript plugin rather than a shell hook.
-Copy `examples/opencode-plugin/hook-tracker.ts` to
-`.opencode/plugins/hook-tracker.ts` in a project or
-`~/.config/opencode/plugins/hook-tracker.ts` globally. Set
-`HOOK_TRACKER_PATH` to the absolute path of `hook.py`, or edit the fallback
-path in the plugin, then restart OpenCode.
-
-The plugin captures arguments in `tool.execute.before` and forwards the
-completed call from `tool.execute.after`. It does not receive a structured
-error or real token count for tool events, so errors remain `null` and
-tokens are estimated from output text. This plugin has not yet been
-validated against a real OpenCode installation.
-
-## Token and cost estimates
-
-When an event provides `tokens_estimated`, that value is used. When Codex
-`PostModelRequest` provides `token_usage`, the tracker uses `total_tokens`,
-or `input_tokens + output_tokens`, or the Chat Completions-style
-`prompt_tokens + completion_tokens`. Reasoning tokens are not added again
-because they are already included in the output/completion count.
-
-Otherwise, tokens are estimated as:
-
-```text
-ceil((len(input_text) + len(output_text)) / 4)
-```
-
-That is roughly four characters per token. It is a heuristic, not provider
-billing data.
-
-Cost is calculated from `config.json` as:
-
-```text
-tokens / 1,000,000 × pricing_usd_per_1m_tokens[model]
-```
-
-The included prices are editable examples, not a promise that they match a
-provider's current pricing. Review `config.json` before using cost figures
-for financial decisions. Models missing from the table use the
-`default_model` price.
-
-## Configuration
-
-`config.json` contains the default model, log path, and example prices:
-
-```json
-{
-  "log_path": "data/events.jsonl",
-  "default_model": "gpt-5",
-  "pricing_usd_per_1m_tokens": {
-    "gpt-5": 5.00,
-    "deepseek-chat": 0.28,
-    "deepseek-reasoner": 2.19,
-    "claude-sonnet-4": 3.00,
-    "claude-opus-4": 15.00
-  }
-}
-```
-
-Environment variables:
-
-- `HOOK_TRACKER_LOG`: overrides the configured log path.
-- `HOOK_TRACKER_AGENT`: forces the recorded source/agent when a payload
-  cannot identify the tool by itself, for example
-  `HOOK_TRACKER_AGENT=harness`.
-
-## Tests
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-The suite uses temporary directories and does not touch the default log. It
-covers generic events, invalid JSON, summaries and HTML reports, Codex
-`PostToolUse`/`PostModelRequest` payloads, Harness success/failure payloads,
-the hookkit-style payload with `HOOK_TRACKER_AGENT=harness`, the OpenCode
-plugin payload shape, and aggregation by source.
-
-## Limitations
-
-- Token estimates are heuristic except when the payload reports real usage.
-- Cost uses one blended price per model and editable example prices.
-- The JSONL log has no rotation, locking, or deduplication. Concurrent hook
-  invocations may interleave appends.
-- The HTML report is static and generated on demand; it is not a live
-  dashboard.
-- Harness and OpenCode examples are documentation-based and still need
-  real-installation validation.
-- The single real Codex `PostToolUse` proof described above used a
-  restricted test adapter and did not record command output; broader Codex
-  installation and tool coverage remain to be proven.
