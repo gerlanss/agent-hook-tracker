@@ -1,42 +1,41 @@
-# Painel local do tracker
+# Local tracker dashboard
 
-O painel mostra as chamadas que **chegaram ao arquivo**, agrupadas por tarefa
-anônima e categoria de ferramenta. Ele destaca resultados ausentes, falhas
-informadas e duração medida; não presume sucesso após uma chamada. A soma
-de tempos considera somente as medições disponíveis. O intervalo entre
-hooks pode incluir espera e aprovações; não é tempo de CPU nem tempo
-corrido da tarefa (chamadas podem se sobrepor).
+The dashboard shows tool calls **recorded by the collector**, grouped by
+anonymous task ID and tool category. It distinguishes reported failures from
+unknown outcomes and displays measured durations when available. Totals include
+only calls with a measurement. The interval between hooks can include waiting or
+approval time; it is not CPU time, and overlapping calls make its sum different
+from task wall-clock time.
 
-Não confirma que uma
-chamada foi executada só porque o Codex relatou que executou, nem que o hook
-está ativo só porque há registros antigos.
+A completed command reported by Codex is not proof the hook recorded the call.
+Old records are not proof the hook is still active.
 
-## Abrir
+## Start the dashboard
 
-Com Python 3.10+ e sem instalar dependências, execute na raiz do pacote:
+From the tracker checkout, with Python 3.10 or later and no extra dependencies:
 
-```powershell
-python panel/dashboard.py --project CAMINHO_DA_PASTA_DE_TESTE
+```sh
+python panel/dashboard.py --project "/path/to/your/project"
 ```
 
-Abra **http://127.0.0.1:8765**. Para outro arquivo sanitizado, passe o caminho
-com `--log` e, se necessário, o sintético separado com `--synthetic-log`;
-para usar outra porta local, passe `--port`. Use Ctrl+C para
-encerrar. O painel fica restrito a loopback e não grava nem envia eventos.
-Aponte apenas para o arquivo sanitizado da captura do projeto, não para o
-histórico do Codex nem um log que guarde prompts e saídas.
+Open **http://127.0.0.1:8765/**. Use `--log` to point to another sanitized file,
+`--synthetic-log` for a separate demo file if needed, and `--port` to select a
+different local port. Stop the server with Ctrl+C. The dashboard listens only
+on loopback and neither records nor sends events. Point it at sanitized capture
+data, not Codex history or a log containing prompts or tool output.
 
-Com `--project`, o painel lê `.hook-tracker/events.jsonl` (real),
-`.hook-tracker/synthetic.jsonl` (demonstração) e a janela local de captura.
-Essa janela não informa se a interface do Codex aprovou o hook. Se
-`SessionStart` chegou mas `PostToolUse` não, o diagnóstico distingue os dois.
+With `--project`, it reads `.hook-tracker/events.jsonl` for real events,
+`.hook-tracker/synthetic.jsonl` for demos and the local capture window. That
+window does not indicate whether Codex has approved the hooks. If
+`SessionStart` was recorded but `PostToolUse` was not, the dashboard
+distinguishes those cases.
 
-## Verificar a captura
+## Verify capture
 
-Habilite uma janela local, revise os hooks no Codex e execute uma chamada
-de ferramenta que faça parte do trabalho. Confira se o horário da última
-chamada e a contagem de operações mudaram. O painel não executa comandos.
+Enable a local capture window, review the hooks in Codex, and run a tool call
+that is part of the work. Check that the latest call timestamp and count update.
+The dashboard does not run commands.
 
-A bateria descartável de 30 casos é exclusiva de desenvolvimento e não
-aparece na interface. Consulte `python collector.py status --project CAMINHO --json`
-no projeto descartável para confirmar os IDs, faltantes e duplicados.
+The separate 30-case fixture is for development only and does not appear in the
+dashboard. Run `python collector.py status --project "/path/to/test-project" --json`
+against the disposable project to check recorded, missing, and duplicate cases.

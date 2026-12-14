@@ -24,8 +24,8 @@ python project_install.py install --project "/path/to/your/project"
 On Windows PowerShell, use a normal path, for example:
 
 ```powershell
-python .\project_install.py install --project 'C:\Projetos\meu-projeto' --dry-run
-python .\project_install.py install --project 'C:\Projetos\meu-projeto'
+python .\project_install.py install --project 'C:\Projects\my-project' --dry-run
+python .\project_install.py install --project 'C:\Projects\my-project'
 ```
 
 Use `python3` instead of `python` if that is your interpreter. The installer adds only the tracker handlers in the selected project's `.codex/hooks.json`. Existing unrelated entries are preserved. It does not change a global config, install a background service, enable recording, or trust a hook for you; the command paths are machine-specific. Do not commit them or `.hook-tracker/` to a project repository. Add a local ignore if needed.
