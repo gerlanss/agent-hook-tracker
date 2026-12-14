@@ -1,0 +1,31 @@
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; background: #101817; color: #ebf0eb; --muted: #aec0b8; --accent: #b8efad; --line: #3b5449; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1080px, 100%); margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 1.25rem; margin-bottom: 1.25rem; }
+h1 { font-size: clamp(2rem, 5vw, 3.8rem); margin: .1rem 0; line-height: 1.15; letter-spacing: -.05em; }
+h2 { font-size: 1.34rem; line-height: 1.25; margin: 0; }
+p { margin: .45rem 0; color: var(--muted); }
+.eyebrow { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .11em; font-size: .72rem; margin-bottom: .55rem; }
+.dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--accent); margin-right: .4rem; }
+.card { border: 1px solid var(--line); border-radius: 1rem; background: #172322; padding: 1rem 1.12rem; min-width: 0; }
+.diagnostics { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .7rem 1rem; margin-bottom: 1rem; }
+.operations { margin-bottom: 1rem; }
+.operations h3 { font-size: 1.06rem; margin: 1.1rem 0 .4rem; }
+.operations .metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.operations .metric strong { font-size: .95rem; margin-top: .25rem; overflow-wrap: anywhere; }
+.table-wrap { max-width: 100%; overflow: auto; border: 1px solid var(--line); border-radius: .6rem; }
+.table-wrap:focus-visible, [tabindex="0"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+table { width: 100%; text-align: left; border-collapse: collapse; font-size: .86rem; }
+th, td { padding: .48rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { color: var(--accent); background: #101817; }
+th[scope=row] { overflow-wrap: anywhere; min-width: 9rem; }
+tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+.table-empty { color: var(--muted); }
+.metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .45rem; margin: .9rem 0; }
+.metric { background: #101817; border-radius: .55rem; padding: .45rem .6rem; }
+.metric strong { display: block; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
+.metric small { display: block; color: var(--muted); line-height: 1.25; overflow-wrap: break-word; }
+footer { color: var(--muted); font-size: .86rem; margin-top: 1rem; }
+@media (max-width: 650px) { .operations .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } table { min-width: 32rem; } }
+@media (max-width: 420px) { .diagnostics { grid-template-columns: 1fr; } }
