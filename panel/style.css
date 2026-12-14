@@ -29,3 +29,8 @@ tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
 footer { color: var(--muted); font-size: .86rem; margin-top: 1rem; }
 @media (max-width: 650px) { .operations .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } table { min-width: 32rem; } }
 @media (max-width: 420px) { .diagnostics { grid-template-columns: 1fr; } }
+
+.top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; }
+.language-picker { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .9rem; }
+.language-picker select { background: #172322; color: #ebf0eb; border: 1px solid var(--line); border-radius: .4rem; font: inherit; padding: .35rem .55rem; min-height: 2.25rem; }
+.language-picker select:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

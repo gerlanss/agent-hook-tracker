@@ -3,6 +3,41 @@
 const diagnosis = document.getElementById("diagnostic-title");
 const detail = document.getElementById("diagnostic-detail");
 let fetching = false;
+const picker = document.getElementById("language");
+const locales = new Map([
+  ["en", ["en-US", 0]], ["pt-BR", ["pt-BR", 1]], ["es", ["es-ES", 2]]
+]);
+const storageKey = "agent-hook-tracker.language";
+let language = "en";
+let latest = null;
+let offline = false;
+let formatters;
+
+const text = (key, values = {}) => translations[key][locales.get(language)[1]]
+  .replace(/\{([a-z]+)\}/g, (_, name) => values[name]);
+
+function applyLanguage(value) {
+  language = locales.has(value) ? value : "en";
+  picker.value = language;
+  document.documentElement.lang = language;
+  const [locale] = locales.get(language);
+  formatters = {
+    time: new Intl.DateTimeFormat(locale, {
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
+      minute: "2-digit", second: "2-digit", timeZone: "UTC", hourCycle: "h23"
+    }),
+    full: new Intl.NumberFormat(locale),
+    fraction: new Intl.NumberFormat(locale, {maximumFractionDigits: 2})
+  };
+  for (const node of document.querySelectorAll("[data-text]")) {
+    node.textContent = text(node.dataset.text);
+  }
+  for (const node of document.querySelectorAll("[data-label]")) {
+    node.setAttribute("aria-label", text(node.dataset.label));
+  }
+  if (latest) render(latest);
+  if (offline) renderOffline();
+}
 
 const element = (tag, text, className) => {
   const node = document.createElement(tag);
@@ -11,44 +46,37 @@ const element = (tag, text, className) => {
   return node;
 };
 const timestamp = iso => {
-  const date = new Date(iso);
-  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("pt-BR", {
-    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
-    minute: "2-digit", second: "2-digit", timeZone: "UTC", hourCycle: "h23"
-  }).format(date) + " UTC" : "horário não disponível";
+  const date = new Date(iso ?? NaN);
+  return Number.isFinite(date.getTime()) ? formatters.time.format(date) + " UTC" : text("noTime");
 };
-const categoryName = k => new Map([
-  ["shell", "Terminal"], ["patch", "Edição de código"], ["mcp", "MCP"],
-  ["agent", "Agente"], ["other", "Outra"], ["unavailable", "Não informada"]
-]).get(k ?? "unavailable") ?? "Não informada";
-const outcomes = new Map([
-  ["success", "Sucesso informado"], ["error", "Falha informada"], ["unknown", "Não informado"]
+const categories = new Map([
+  ["shell", "shell"], ["patch", "patch"], ["agent", "agent"], ["other", "other"]
 ]);
-const fullNumber = new Intl.NumberFormat("pt-BR");
-const fraction = new Intl.NumberFormat("pt-BR", {maximumFractionDigits: 2});
+const categoryName = value => value === "mcp" ? "MCP" : text(categories.get(value) ?? "notSpecified");
+const outcomes = new Map([["success", "success"], ["error", "error"], ["unknown", "notReported"]]);
 const duration = ms => {
-  if (!Number.isFinite(ms)) return "Não informada";
-  if (ms < 1000) return fraction.format(ms) + " ms";
-  if (ms < 60000) return fraction.format(ms / 1000) + " s";
-  if (ms < 3600000) return fraction.format(ms / 60000) + " min";
-  return fraction.format(ms / 3600000) + " h";
+  if (!Number.isFinite(ms)) return text("notSpecified");
+  const format = formatters.fraction.format;
+  if (ms < 1000) return format(ms) + " ms";
+  if (ms < 60000) return format(ms / 1000) + " s";
+  if (ms < 3600000) return format(ms / 60000) + " min";
+  return format(ms / 3600000) + " h";
 };
-const count = n => fullNumber.format(n);
-const durationSources = new Map([
-  ["reported", "informada pela ferramenta"],
-  ["hook_interval", "intervalo entre hooks"],
-  ["unavailable", "origem não informada"]
-]);
+const count = n => formatters.full.format(n);
+const durationSources = new Map([["reported", "reportedSource"], ["hook_interval", "intervalSource"]]);
+const durationSource = value => text(durationSources.get(value) ?? "unknownSource");
 const durationCoverage = s => s.duration_count
-  ? duration(s.duration_ms_total) + " · " + count(s.duration_count) + "/" + count(s.events) + " medidas"
-  : "Não informado";
-const taskName = val => val ? "Tarefa " + val : "Sem identificação";
+  ? duration(s.duration_ms_total) + " · " + text("measuredCount", {
+    measured: count(s.duration_count), total: count(s.events)
+  })
+  : text("notReported");
+const taskName = val => val ? text("anonymousTask", {id: val}) : text("missingId");
 
 function renderTable(id, rows, columns) {
   const body = document.querySelector("#" + id + " tbody");
   if (!rows.length) {
     const tr = element("tr");
-    const td = element("td", "Sem chamadas de operação registradas.", "table-empty");
+    const td = element("td", text("empty"), "table-empty");
     td.colSpan = columns;
     tr.append(td);
     body.replaceChildren(tr);
@@ -70,19 +98,19 @@ function renderOperations(data, available) {
   const tasksNote = document.getElementById("tasks-detail");
   const summary = data.summary;
   note.textContent = available
-    ? "A soma inclui apenas chamadas com medição. O intervalo entre hooks pode incluir espera e aprovações; não é tempo de CPU nem tempo corrido da tarefa."
-    : "Não há uma leitura válida e completa do arquivo de operações.";
+    ? text("measureNote")
+    : text("noData");
   const sources = Object.entries(summary.duration_sources ?? {}).filter(([, n]) => n > 0)
-    .map(([k,n]) => count(n) + " " + durationSources.get(k)).join("; ");
-  if (sources) note.textContent += " Origem das medições: " + sources + ".";
-  if (data.duplicate_deliveries) note.textContent += " Entregas duplicadas fora das métricas: " + count(data.duplicate_deliveries) + ".";
-  let taskText = "O identificador da tarefa é anônimo. Eventos sem identificação ficam agrupados.";
+    .map(([k,n]) => count(n) + " " + durationSource(k)).join("; ");
+  if (sources) note.textContent += " " + text("sources", {sources});
+  if (data.duplicate_deliveries) note.textContent += " " + text("duplicates", {count: count(data.duplicate_deliveries)});
+  let taskText = text("taskNote");
   if (data.task_count > data.tasks.length) {
-    taskText += " Mostrando " + count(data.tasks.length) + " dos " + count(data.task_count) + " grupos mais recentes.";
+    taskText += " " + text("showing", {shown: count(data.tasks.length), total: count(data.task_count)});
   }
   tasksNote.textContent = taskText;
-  const metrics = [["Chamadas", count(summary.events)], ["Falhas informadas", count(summary.failures)],
-    ["Sem resultado", count(summary.unknown_outcomes)], ["Tempo medido", durationCoverage(summary)]];
+  const metrics = [[text("calls"), count(summary.events)], [text("reportedFailures"), count(summary.failures)],
+    [text("unknownOutcome"), count(summary.unknown_outcomes)], [text("measuredTime"), durationCoverage(summary)]];
   document.getElementById("operations-metrics").replaceChildren(...metrics.map(([label, amount]) => {
     const tile = element("div", undefined, "metric");
     tile.append(element("small", label), element("strong", available ? amount : "—"));
@@ -97,44 +125,49 @@ function renderOperations(data, available) {
   ]), 5);
   renderTable("recent-table", data.recent.map(r => [
     timestamp(r.timestamp), taskName(r.task_id), categoryName(r.tool_category),
-    outcomes.get(r.outcome) ?? "Não informado", Number.isFinite(r.duration_ms) ?
-      duration(r.duration_ms) + " · " + durationSources.get(r.duration_source ?? "unavailable") : "Não informada"
+    text(outcomes.get(r.outcome) ?? "notReported"), Number.isFinite(r.duration_ms) ?
+      duration(r.duration_ms) + " · " + durationSource(r.duration_source) : text("notSpecified")
   ]), 5);
 }
 
 function render(snapshot) {
   const real = snapshot.modes.real;
-  let title = "Nenhum evento real observado";
-  let info = "Isso não confirma se o hook foi carregado pelo Codex.";
+  let title = text("noReal");
+  let info = text("notProof");
   if (snapshot.log_state === "missing") {
-    title = "Aguardando o primeiro registro";
-    info = "O arquivo ainda não existe. O painel não confirma se o hook está ativo.";
+    title = text("missing");
+    info = text("missingInfo");
   } else if (snapshot.log_state === "unavailable") {
-    title = "Arquivo de eventos inacessível";
-    info = "Confira a permissão de leitura e o caminho usado ao abrir este painel.";
+    title = text("unavailable");
+    info = text("unavailableInfo");
   } else if (snapshot.log_state === "too_large") {
-    title = "Arquivo não examinado";
-    info = "O tamanho excede o limite deste painel. Não é possível confirmar contagens.";
+    title = text("tooLarge");
+    info = text("tooLargeInfo");
   } else if (real.post_tool_use > 0) {
-    title = "PostToolUse real registrado";
-    info = "O painel recebeu uma chamada. A janela de captura abaixo informa se ele pode receber novas chamadas.";
+    title = text("recorded");
+    info = text("recordedInfo");
   } else if (real.session_starts > 0) {
-    title = "Sessão registrada; falta a chamada de ferramenta";
-    info = "Chegou SessionStart, mas nenhum PostToolUse aceito. Confira se a ferramenta foi usada e se o evento não foi filtrado.";
+    title = text("onlySession");
+    info = text("onlySessionInfo");
   } else if (real.ignored > 0) {
-    title = "O hook recebeu eventos, mas o filtro os ignorou";
-    info = "Nenhuma chamada passou pelo filtro desta sessão.";
+    title = text("ignored");
+    info = text("ignoredInfo");
   }
   const session = snapshot.session;
-  if (session.state === "armed") info += " Captura local habilitada até " + timestamp(session.expires_at) + "; isso não prova a aprovação do hook no Codex.";
-  if (session.state === "expired") info += " A janela local de captura expirou.";
-  if (session.state === "off") info += " A sessão local de captura não está habilitada.";
-  if (snapshot.log_at_limit) info += " O arquivo atingiu o limite do coletor. Novos eventos não serão gravados até arquivar o registro atual.";
-  if (snapshot.integrity_issues) info += " Linhas rejeitadas: " + snapshot.integrity_issues + ".";
-  if (snapshot.pending_line) info += " Última linha incompleta; ela não entra na contagem.";
+  if (session.state === "armed") info += " " + text("armed", {time: timestamp(session.expires_at)});
+  if (session.state === "expired") info += " " + text("expired");
+  if (session.state === "off") info += " " + text("off");
+  if (snapshot.log_at_limit) info += " " + text("limit");
+  if (snapshot.integrity_issues) info += " " + text("rejected", {count: count(snapshot.integrity_issues)});
+  if (snapshot.pending_line) info += " " + text("pending");
   diagnosis.textContent = title;
   detail.textContent = info;
   renderOperations(snapshot.operations, snapshot.log_state === "ready" && !real.integrity_issues && !real.pending_line);
+}
+
+function renderOffline() {
+  diagnosis.textContent = text("offline");
+  detail.textContent = text("offlineInfo");
 }
 
 async function refresh() {
@@ -146,13 +179,31 @@ async function refresh() {
     const parsed = await response.json();
     if (parsed.format !== 1) throw new Error("schema");
     render(parsed);
+    latest = parsed;
+    offline = false;
   } catch {
-    diagnosis.textContent = "Sem conexão com o painel local";
-    detail.textContent = "As contagens na tela não foram atualizadas.";
+    offline = true;
+    renderOffline();
   } finally {
     fetching = false;
   }
 }
+
+let restored = null;
+try {
+  restored = localStorage.getItem(storageKey);
+} catch {
+  // The dashboard still works if the browser disallows storage.
+}
+applyLanguage(restored);
+picker.addEventListener("change", () => {
+  applyLanguage(picker.value);
+  try {
+    localStorage.setItem(storageKey, language);
+  } catch {
+    // The current page still uses the selected language.
+  }
+});
 
 void refresh();
 setInterval(refresh, 2000);

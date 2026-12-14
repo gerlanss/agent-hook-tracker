@@ -237,6 +237,7 @@ def make_server(log_path: Path, port: int, synthetic_path: Path | None = None,
                 session_path: Path | None = None) -> ThreadingHTTPServer:
     files = {
         "/": ("index.html", "text/html; charset=UTF-8"),
+        "/i18n.js": ("i18n.js", "application/javascript; charset=UTF-8"),
         "/ui.js": ("ui.js", "application/javascript; charset=UTF-8"),
         "/style.css": ("style.css", "text/css; charset=UTF-8"),
     }
@@ -265,7 +266,7 @@ def make_server(log_path: Path, port: int, synthetic_path: Path | None = None,
             if self.server.server_port == 80:
                 expected |= {"127.0.0.1", "localhost"}
             if self.headers.get_all("Host") not in [[host] for host in expected]:
-                self.send_bytes(403, "text/plain; charset=UTF-8", b"Host local obrigatorio.")
+                self.send_bytes(403, "text/plain; charset=UTF-8", b"A loopback Host header is required.")
                 return
             if self.path == "/api/status":
                 body = json.dumps(status_for(log_path, synthetic_path, session_path), separators=(",", ":")).encode("utf-8")
@@ -274,7 +275,7 @@ def make_server(log_path: Path, port: int, synthetic_path: Path | None = None,
                 fn, mime = files[self.path]
                 self.send_bytes(200, mime, (ASSETS / fn).read_bytes())
             else:
-                self.send_bytes(404, "text/plain; charset=UTF-8", b"Rota inexistente.")
+                self.send_bytes(404, "text/plain; charset=UTF-8", b"Route not found.")
 
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
@@ -282,22 +283,22 @@ def make_server(log_path: Path, port: int, synthetic_path: Path | None = None,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", type=Path, default=Path.cwd(),
-                        help="Pasta local que contém .hook-tracker (padrão: pasta atual).")
-    parser.add_argument("--log", type=Path, help="Substitui o arquivo local de metadados JSONL.")
-    parser.add_argument("--synthetic-log", type=Path, help="Arquivo sintético, quando separado.")
+                        help="Local project containing .hook-tracker (default: current directory).")
+    parser.add_argument("--log", type=Path, help="Override the local metadata JSONL file.")
+    parser.add_argument("--synthetic-log", type=Path, help="Separate synthetic event file.")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
-        parser.error("a porta deve estar entre 1 e 65535")
+        parser.error("port must be between 1 and 65535")
     state = args.project.resolve() / ".hook-tracker"
     if args.log is None and (state.is_symlink() or state.resolve().parent != args.project.resolve()):
-        parser.error("a pasta de metadados aponta para fora do projeto")
+        parser.error("the metadata directory points outside the project")
     log = args.log or state / "events.jsonl"
     sibling = log.with_name("synthetic.jsonl")
     synthetic = args.synthetic_log or (sibling if args.log is None or (log.name == "events.jsonl" and sibling.is_file()) else None)
     session = state / "session.json" if args.log is None else None
     with make_server(log, args.port, synthetic, session) as server:
-        print(f"Painel local: http://127.0.0.1:{server.server_port}", flush=True)
+        print(f"Local dashboard: http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

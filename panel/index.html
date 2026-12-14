@@ -1,55 +1,66 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Painel do Agent Hook Tracker</title>
+<title data-text="pageTitle">Agent Hook Tracker Dashboard</title>
 <link rel="stylesheet" href="/style.css">
+<script src="/i18n.js" defer></script>
 <script src="/ui.js" defer></script>
 </head>
 <body>
 <main>
   <header class="top">
-    <p class="eyebrow"><span class="dot" aria-hidden="true"></span> Tracker local</p>
-    <h1>Painel do hook</h1>
-    <p>Acompanhe chamadas, falhas e tempo medido por tarefa. Só metadados locais, sem prompts ou saídas.</p>
+    <div class="top-bar">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span><span data-text="local">Local tracker</span></p>
+      <label class="language-picker" for="language">
+        <span data-text="language">Language</span>
+        <select id="language">
+          <option value="en" lang="en">English</option>
+          <option value="pt-BR" lang="pt-BR">Português</option>
+          <option value="es" lang="es">Español</option>
+        </select>
+      </label>
+    </div>
+    <h1 data-text="heading">Hook dashboard</h1>
+    <p data-text="intro">Track calls, failures and measured time by task. Local metadata only, no prompts or outputs.</p>
   </header>
   <section class="card diagnostics" aria-labelledby="diagnostic-title">
     <div>
-      <p class="eyebrow">Diagnóstico</p>
-      <h2 id="diagnostic-title">Verificando arquivo de eventos…</h2>
-      <p id="diagnostic-detail" aria-live="polite">Um comando executado não prova que o hook registrou um evento.</p>
+      <p class="eyebrow" data-text="diagnostic">Diagnostics</p>
+      <h2 id="diagnostic-title" data-text="loading">Checking the event log…</h2>
+      <p id="diagnostic-detail" aria-live="polite" data-text="initialDetail">A completed command does not prove the hook recorded an event.</p>
     </div>
   </section>
   <section class="card operations" aria-labelledby="operations-title">
-    <p class="eyebrow">Operação do projeto</p>
-    <h2 id="operations-title">Chamadas de ferramenta</h2>
-    <p id="operations-detail">Aguardando leitura…</p>
-    <div id="operations-metrics" class="metrics" aria-label="Resumo das operações"></div>
-    <h3>Por tarefa</h3>
-    <p id="tasks-detail">O identificador da tarefa é anônimo. Eventos sem identificação ficam agrupados.</p>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Chamadas por tarefa">
+    <p class="eyebrow" data-text="project">Project activity</p>
+    <h2 id="operations-title" data-text="toolCalls">Tool calls</h2>
+    <p id="operations-detail" data-text="waiting">Waiting for data…</p>
+    <div id="operations-metrics" class="metrics" aria-label="Activity summary" data-label="operationsSummary"></div>
+    <h3 data-text="byTask">By task</h3>
+    <p id="tasks-detail" data-text="taskNote">Task IDs are anonymous. Events without an ID are grouped together.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Calls by task" data-label="callsByTask">
       <table id="task-table">
-        <thead><tr><th scope="col">Tarefa</th><th scope="col">Ferramentas</th><th scope="col">Chamadas</th><th scope="col">Falhas</th><th scope="col">Sem resultado</th><th scope="col">Tempo medido</th><th scope="col">Última chamada</th></tr></thead>
+        <thead><tr><th scope="col" data-text="task">Task</th><th scope="col" data-text="tools">Tools</th><th scope="col" data-text="calls">Calls</th><th scope="col" data-text="failures">Failures</th><th scope="col" data-text="unknownOutcome">Unknown outcome</th><th scope="col" data-text="measuredTime">Measured time</th><th scope="col" data-text="lastCall">Last call</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <h3>Por categoria</h3>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Chamadas por categoria">
+    <h3 data-text="byCategory">By category</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Calls by category" data-label="callsByCategory">
       <table id="category-table">
-        <thead><tr><th scope="col">Categoria</th><th scope="col">Chamadas</th><th scope="col">Falhas</th><th scope="col">Sem resultado</th><th scope="col">Tempo medido</th></tr></thead>
+        <thead><tr><th scope="col" data-text="category">Category</th><th scope="col" data-text="calls">Calls</th><th scope="col" data-text="failures">Failures</th><th scope="col" data-text="unknownOutcome">Unknown outcome</th><th scope="col" data-text="measuredTime">Measured time</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <h3>Chamadas recentes</h3>
-    <div class="table-wrap" tabindex="0" role="region" aria-label="Chamadas recentes">
+    <h3 data-text="recent">Recent calls</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Recent calls" data-label="recent">
       <table id="recent-table">
-        <thead><tr><th scope="col">Horário</th><th scope="col">Tarefa</th><th scope="col">Categoria</th><th scope="col">Resultado</th><th scope="col">Duração</th></tr></thead>
+        <thead><tr><th scope="col" data-text="time">Time</th><th scope="col" data-text="task">Task</th><th scope="col" data-text="category">Category</th><th scope="col" data-text="outcome">Outcome</th><th scope="col" data-text="duration">Duration</th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
   </section>
-  <footer>O painel só lê metadados. Não executa comandos nem altera o projeto.</footer>
+  <footer data-text="footer">The dashboard only reads metadata. It does not run commands or change the project.</footer>
 </main>
 </body>
 </html>

@@ -18,7 +18,9 @@ From the tracker checkout, with Python 3.10 or later and no extra dependencies:
 python panel/dashboard.py --project "/path/to/your/project"
 ```
 
-Open **http://127.0.0.1:8765/**. Use `--log` to point to another sanitized file,
+Open **http://127.0.0.1:8765/**. The dashboard defaults to English. Use
+the language menu to switch to Brazilian Portuguese or Spanish; your choice
+is saved in the current browser for that local dashboard address. Use `--log` to point to another sanitized file,
 `--synthetic-log` for a separate demo file if needed, and `--port` to select a
 different local port. Stop the server with Ctrl+C. The dashboard listens only
 on loopback and neither records nor sends events. Point it at sanitized capture

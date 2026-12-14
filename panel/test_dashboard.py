@@ -194,14 +194,14 @@ class HttpTests(unittest.TestCase):
         code, headers, body = self.request("/")
         self.assertEqual(code, 200)
         page = body.decode()
-        self.assertIn("Chamadas de ferramenta", page)
+        self.assertIn("Tool calls", page)
         self.assertNotIn("30 casos", page)
         self.assertNotIn("Eventos sintéticos", page)
         self.assertNotIn("Testar agora", page)
-        self.assertIn("Chamadas de ferramenta", body.decode())
-        self.assertIn("Chamadas por tarefa", body.decode())
+        self.assertIn("Tool calls", body.decode())
+        self.assertIn("Calls by task", body.decode())
         self.assertIn("default-src 'none'", headers["Content-Security-Policy"])
-        for asset in ("/ui.js", "/style.css"):
+        for asset in ("/i18n.js", "/ui.js", "/style.css"):
             self.assertEqual(self.request(asset)[0], 200)
 
     def test_json_no_raw_and_no_writes(self):

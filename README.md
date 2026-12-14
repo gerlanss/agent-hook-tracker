@@ -38,7 +38,7 @@ Use `python3` instead of `python` if that is your interpreter. The installer add
    python panel/dashboard.py --project "/path/to/your/project"
    ```
 
-3. Open **http://127.0.0.1:8765/** on the same machine. Run a small legitimate tool action in Codex and confirm a fresh event in the panel. Then continue normal work. Do not assume that enabling a window granted trust or that a Codex summary is a hook receipt.
+3. Open **http://127.0.0.1:8765/** on the same machine. English is the default; the language selector offers Brazilian Portuguese and Spanish and remembers the choice in your browser. Run a small legitimate tool action in Codex and confirm a fresh event in the panel. Then continue normal work. Do not assume that enabling a window granted trust or that a Codex summary is a hook receipt.
 
 ## What the panel means
 
@@ -72,6 +72,6 @@ The original `hook.py` / `tracker.py` [legacy workflow](README.legacy.md) is ret
 ```sh
 python -m unittest -v test_collector test_project_install
 python -m unittest discover -s tests -v
-cd panel
-python -m unittest -v test_dashboard
+python -m unittest discover -s panel -v
+node --test panel/test_i18n.cjs
 ```
